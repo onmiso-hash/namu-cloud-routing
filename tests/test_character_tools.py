@@ -100,6 +100,12 @@ def test_save_list_load_round_trip(_connected_member, tmp_path):
     loaded = rs.namu_character_load("린아", ctx=_FakeCtx(ALICE))
     assert loaded["id"] == r["id"]
     assert '너는 지금부터 "하린"이다.' in loaded["persona"]
+    # 평소 불러오기에는 카드 원본을 싣지 않는다 — 고칠 때만 card_only로 받는다(2026-12-13).
+    assert "card" not in loaded and "display" not in loaded
+    only = rs.namu_character_load("린아", card_only=True, ctx=_FakeCtx(ALICE))
+    assert only["id"] == r["id"] and only["version"] == r["version"]
+    assert only["card"]["name"] == "하린"
+    assert "persona" not in only
 
 
 def test_members_are_kept_apart():

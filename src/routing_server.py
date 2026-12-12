@@ -256,8 +256,9 @@ _TOOL_DESCRIPTIONS = {
         "this user. `promises` is always set by the server and "
         "`expression_level` must be null. With `id` null a new character is "
         "created; with an existing `id` the card is updated and `base_version` "
-        "must equal the card's current `version` (as returned when listing or "
-        "loading characters), otherwise the save is rejected. Earlier versions "
+        "must equal the card's current `version` (the version returned with "
+        "the card when a character is loaded with `card_only` true), "
+        "otherwise the save is rejected. Earlier versions "
         "are kept. Rejected when the user's repository is public. Returns "
         "{`id`, `version`, `name`, `created`}."
     ),
@@ -266,9 +267,10 @@ _TOOL_DESCRIPTIONS = {
         "character setting text built by the server from the card), "
         "`relationship` (stage, affection, how the character calls the user "
         "now, time since the last talk), `recent_diary` (each with a readable "
-        "`when`), `core_memories`, `pending_memories`, `display` (a ready-made "
-        "markdown quote box to show the user under the character's first "
-        "words), `guidance`, `card` and its `version`."
+        "`when`), `core_memories`, `pending_memories`, `guidance` and `version`. "
+        "The card itself is not included. With `card_only` true, only {`id`, "
+        "`version`, `name`, `card`} is returned, and that `version` is the "
+        "`base_version` a later card save needs."
     ),
     "namu_character_diary": (
         "Write one diary entry for a character (by name, alias or id) in this "
@@ -2019,11 +2021,15 @@ def namu_character_save(
 
 
 @tool()
-def namu_character_load(name: str, ctx: Context | None = None) -> dict:
+def namu_character_load(
+    name: str, card_only: bool = False, ctx: Context | None = None
+) -> dict:
     key = _resolve_user(ctx)
     _resolve_via(ctx)
     with closing(identity.connect()) as conn:
         _sync_or_reject(conn, key)
+    if card_only:
+        return character.load_card(name, _paths_for_user(key))
     return character.load(name, _paths_for_user(key))
 
 
